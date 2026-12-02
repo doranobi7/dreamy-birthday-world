@@ -1,0 +1,126 @@
+:root {
+  --pink-blush: #ffd6e8;
+  --pink-dream: #ff9ec7;
+  --pink-rose: #ff5d9e;
+  --lavender: #e5d4ff;
+  --lavender-deep: #9d7be8;
+  --cream: #fff9fb;
+  --plum-ink: #4a2545;
+  --plum-soft: #754c70;
+  --gold-glow: #ffd670;
+  --glass: rgba(255, 248, 252, 0.78);
+  --glass-dark: rgba(34, 18, 52, 0.72);
+  --border-soft: rgba(255, 255, 255, 0.65);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Quicksand', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--plum-ink);
+  background: linear-gradient(145deg, #ffdbe9 0%, #ead8ff 52%, #ffeaf4 100%);
+  user-select: none;
+}
+
+.font-display {
+  font-family: 'Fredoka', 'Quicksand', sans-serif;
+}
+
+.font-editorial {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+/* Floating ambient particles in 2D gate screens */
+@keyframes floatUp {
+  0% {
+    transform: translateY(105vh) rotate(0deg) scale(0.8);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(-12vh) rotate(360deg) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes cloudDrift {
+  0%,
+  100% {
+    transform: translateX(0px) translateY(0px);
+  }
+  50% {
+    transform: translateX(18px) translateY(-8px);
+  }
+}
+
+@keyframes softPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 10px 30px rgba(255, 93, 158, 0.35);
+  }
+  50% {
+    transform: scale(1.03);
+    box-shadow: 0 14px 42px rgba(255, 93, 158, 0.55);
+  }
+}
+
+.gate-particle {
+  position: absolute;
+  pointer-events: none;
+  animation: floatUp linear infinite;
+}
+
+.heart-frame-mask {
+  position: relative;
+  width: 150px;
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Responsive glass card helpers */
+.dreamy-glass-card {
+  background: rgba(255, 250, 253, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 24px 70px rgba(157, 123, 232, 0.28),
+    0 8px 24px rgba(255, 118, 174, 0.2),
+    inset 0 2px 10px rgba(255, 255, 255, 0.9);
+}
+
+.hud-pill {
+  background: rgba(34, 19, 54, 0.62);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 224, 242, 0.28);
+  box-shadow: 0 12px 36px rgba(18, 8, 34, 0.35);
+  color: #fff6fb;
+}
+
+.hud-pill-light {
+  background: rgba(255, 249, 253, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 10px 30px rgba(133, 88, 175, 0.2);
+  color: var(--plum-ink);
+}
