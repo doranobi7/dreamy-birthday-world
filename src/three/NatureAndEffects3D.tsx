@@ -426,20 +426,28 @@ const FireworkBurst: React.FC<{ pos: [number, number, number]; color: string; de
 export const FloatingGiftBox3D: React.FC<{
   position: [number, number, number];
   opened: boolean;
+  boxColor?: string;
+  ribbonColor?: string;
   onClick: () => void;
-}> = ({ position, opened, onClick }) => {
+}> = ({
+  position,
+  opened,
+  boxColor = '#ff79b3',
+  ribbonColor = '#ffd670',
+  onClick,
+}) => {
   const ref = useRef<THREE.Group>(null);
   const lidRef = useRef<THREE.Group>(null);
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     if (ref.current) {
-      ref.current.rotation.y = Math.sin(t * 0.8) * 0.2;
-      ref.current.position.y = position[1] + Math.sin(t * 2.1) * 0.06;
+      ref.current.rotation.y = Math.sin(t * 0.9 + position[0]) * 0.25;
+      ref.current.position.y = position[1] + Math.sin(t * 2.1 + position[2]) * 0.07;
     }
     if (lidRef.current) {
-      const targetRot = opened ? -0.9 : 0;
-      const targetY = opened ? 0.55 : 0.34;
+      const targetRot = opened ? -0.95 : 0;
+      const targetY = opened ? 0.56 : 0.34;
       lidRef.current.rotation.x = THREE.MathUtils.lerp(lidRef.current.rotation.x, targetRot, 0.12);
       lidRef.current.position.y = THREE.MathUtils.lerp(lidRef.current.position.y, targetY, 0.12);
     }
@@ -455,32 +463,37 @@ export const FloatingGiftBox3D: React.FC<{
       }}
     >
       <mesh position={[0, 0.16, 0]} castShadow>
-        <boxGeometry args={[0.62, 0.48, 0.62]} />
-        <meshStandardMaterial color="#ff79b3" roughness={0.35} />
+        <boxGeometry args={[0.64, 0.48, 0.64]} />
+        <meshStandardMaterial
+          color={boxColor}
+          emissive={opened ? '#000000' : boxColor}
+          emissiveIntensity={opened ? 0 : 0.22}
+          roughness={0.35}
+        />
       </mesh>
       <mesh position={[0, 0.16, 0]}>
-        <boxGeometry args={[0.66, 0.5, 0.12]} />
-        <meshStandardMaterial color="#ffd670" metalness={0.3} roughness={0.25} />
+        <boxGeometry args={[0.68, 0.5, 0.12]} />
+        <meshStandardMaterial color={ribbonColor} metalness={0.3} roughness={0.25} />
       </mesh>
       <mesh position={[0, 0.16, 0]}>
-        <boxGeometry args={[0.12, 0.5, 0.66]} />
-        <meshStandardMaterial color="#ffd670" metalness={0.3} roughness={0.25} />
+        <boxGeometry args={[0.12, 0.5, 0.68]} />
+        <meshStandardMaterial color={ribbonColor} metalness={0.3} roughness={0.25} />
       </mesh>
       <group ref={lidRef} position={[0, 0.34, 0]}>
         <mesh position={[0, 0.07, 0]} castShadow>
-          <boxGeometry args={[0.68, 0.13, 0.68]} />
-          <meshStandardMaterial color="#ff5d9e" roughness={0.35} />
+          <boxGeometry args={[0.7, 0.13, 0.7]} />
+          <meshStandardMaterial color={boxColor} roughness={0.35} />
         </mesh>
         <mesh position={[-0.1, 0.19, 0]} rotation={[0, 0, 0.45]}>
           <torusGeometry args={[0.09, 0.032, 10, 18]} />
-          <meshStandardMaterial color="#ffd670" metalness={0.35} roughness={0.25} />
+          <meshStandardMaterial color={ribbonColor} metalness={0.35} roughness={0.25} />
         </mesh>
         <mesh position={[0.1, 0.19, 0]} rotation={[0, 0, -0.45]}>
           <torusGeometry args={[0.09, 0.032, 10, 18]} />
-          <meshStandardMaterial color="#ffd670" metalness={0.35} roughness={0.25} />
+          <meshStandardMaterial color={ribbonColor} metalness={0.35} roughness={0.25} />
         </mesh>
       </group>
-      <Sparkles count={18} scale={[1.3, 1.3, 1.3]} size={2.5} speed={0.4} color="#ffd670" />
+      {!opened && <Sparkles count={20} scale={[1.4, 1.4, 1.4]} size={2.8} speed={0.45} color={ribbonColor} />}
     </group>
   );
 };

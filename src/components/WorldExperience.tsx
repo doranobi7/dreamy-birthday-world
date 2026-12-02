@@ -1,10 +1,10 @@
-import React, { Component, ErrorInfo, ReactNode, Suspense, useCallback, useEffect, useState } from 'react';
+import React, { Component, ErrorInfo, ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ChevronLeft,
-  ChevronRight,
+  ArrowLeft,
   Compass,
+  Footprints,
   Gift,
   Music,
   Pause,
@@ -15,9 +15,10 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { BIRTHDAY_CONFIG } from '../config/birthdayConfig';
+import { BIRTHDAY_CONFIG, GiftBoxItem } from '../config/birthdayConfig';
 import { soundEngine } from '../audio/soundEngine';
 import { DreamyWorldScene } from '../three/DreamyWorldScene';
+import { MILESTONE_T } from '../three/pathData';
 import { WebGLFallback } from './WebGLFallback';
 
 class CanvasErrorBoundary extends Component<
@@ -50,14 +51,19 @@ interface WorldExperienceProps {
 }
 
 export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable }) => {
-  const totalScenes = BIRTHDAY_CONFIG.scenes.length; // 9
-  const [sceneIndex, setSceneIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(true);
+  const pathProgressRef = useRef(0);
+  const stepTargetRef = useRef<number | null>(null);
+  const holdDirectionRef = useRef(0);
+  const holdStartRef = useRef(0);
+
+  const [progress, setProgress] = useState(0);
+  const [isWalking, setIsWalking] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(false);
   const [exploreMode, setExploreMode] = useState(false);
   const [musicOn, setMusicOn] = useState(soundEngine.isMusicEnabled());
   const [sfxOn, setSfxOn] = useState(soundEngine.isSfxEnabled());
-  const [giftOpened, setGiftOpened] = useState(false);
-  const [showGiftModal, setShowGiftModal] = useState(false);
+  const [openedBoxIds, setOpenedBoxIds] = useState<string[]>([]);
+  const [activeBox, setActiveBox] = useState<GiftBoxItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -71,59 +77,111 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  // Auto-advance cinematic journey through Scenes 1..9
-  useEffect(() => {
-    if (!isPlaying || exploreMode || sceneIndex >= totalScenes - 1) return;
-    const duration = sceneIndex === 4 || sceneIndex === 7 ? 7500 : 6200;
-    const timer = window.setTimeout(() => {
-      setSceneIndex((prev) => {
-        const next = Math.min(totalScenes - 1, prev + 1);
-        if (next === 7) soundEngine.playFireworkPop();
-        if (next === 8) soundEngine.playUnlockFanfare();
-        return next;
-      });
-    }, duration);
-    return () => window.clearTimeout(timer);
-  }, [exploreMode, isPlaying, sceneIndex, totalScenes]);
+  const currentMilestoneIdx = MILESTONE_T.reduce(
+    (bestIdx, tVal, idx) => (progress >= tVal - 0.04 ? idx : bestIdx),
+    0
+  );
+  const currentScene = BIRTHDAY_CONFIG.scenes[currentMilestoneIdx];
+  const isFinale = progress >= 0.985 && !exploreMode;
 
-  const handlePrev = () => {
+  const handleProgressSync = useCallback((p: number, walking: boolean) => {
+    setProgress(p);
+    setIsWalking(walking);
+    if (p >= 1) {
+      setAutoPlay(false);
+    }
+  }, []);
+
+  const handleReachFinale = useCallback(() => {
+    soundEngine.playUnlockFanfare();
+    setAutoPlay(false);
+  }, []);
+
+  const handleTapStepForward = useCallback(() => {
     soundEngine.playClick();
     setExploreMode(false);
-    setSceneIndex((i) => Math.max(0, i - 1));
-  };
+    setAutoPlay(false);
+    const base = stepTargetRef.current !== null ? stepTargetRef.current : pathProgressRef.current;
+    stepTargetRef.current = Math.min(1, base + 0.075);
+  }, []);
 
-  const handleNext = () => {
+  const handleTapStepBackward = useCallback(() => {
     soundEngine.playClick();
     setExploreMode(false);
-    setSceneIndex((i) => {
-      const next = Math.min(totalScenes - 1, i + 1);
-      if (next === 7) soundEngine.playFireworkPop();
-      if (next === 8) soundEngine.playUnlockFanfare();
-      return next;
-    });
+    setAutoPlay(false);
+    const base = stepTargetRef.current !== null ? stepTargetRef.current : pathProgressRef.current;
+    stepTargetRef.current = Math.max(0, base - 0.075);
+  }, []);
+
+  const handleStartHold = useCallback((dir: 1 | -1) => {
+    soundEngine.playClick();
+    setExploreMode(false);
+    setAutoPlay(false);
+    stepTargetRef.current = null;
+    holdDirectionRef.current = dir;
+    holdStartRef.current = Date.now();
+  }, []);
+
+  const handleStopHold = useCallback(
+    (dir: 1 | -1) => {
+      const heldMs = Date.now() - holdStartRef.current;
+      holdDirectionRef.current = 0;
+      if (heldMs < 180) {
+        if (dir === 1) handleTapStepForward();
+        else handleTapStepBackward();
+      }
+    },
+    [handleTapStepBackward, handleTapStepForward]
+  );
+
+  const handleToggleAutoPlay = () => {
+    soundEngine.playClick();
+    setExploreMode(false);
+    stepTargetRef.current = null;
+    holdDirectionRef.current = 0;
+    if (pathProgressRef.current >= 0.995) {
+      pathProgressRef.current = 0;
+      setProgress(0);
+      setAutoPlay(true);
+    } else {
+      setAutoPlay((prev) => !prev);
+    }
   };
 
-  const handleSkipAnimation = () => {
+  const handleJumpToMilestone = (idx: number) => {
+    soundEngine.playClick();
+    setExploreMode(false);
+    setAutoPlay(false);
+    stepTargetRef.current = MILESTONE_T[idx];
+  };
+
+  const handleSkipToFinale = () => {
     soundEngine.playUnlockFanfare();
     setExploreMode(false);
-    setIsPlaying(false);
-    setSceneIndex(totalScenes - 1);
+    setAutoPlay(false);
+    stepTargetRef.current = null;
+    pathProgressRef.current = 1;
+    setProgress(1);
   };
 
   const handleReplayJourney = () => {
     soundEngine.playSparkle();
     setExploreMode(false);
-    setSceneIndex(0);
-    setIsPlaying(true);
+    stepTargetRef.current = null;
+    pathProgressRef.current = 0;
+    setProgress(0);
+    setAutoPlay(true);
   };
 
   const handleToggleExplore = () => {
     soundEngine.playClick();
+    setAutoPlay(false);
+    holdDirectionRef.current = 0;
+    stepTargetRef.current = null;
     setExploreMode((prev) => {
       const next = !prev;
       if (next) {
-        setIsPlaying(false);
-        showToast('Explore Mode: Drag to orbit, scroll to zoom, & tap flowers, castle, teddy, cat or gift! ✨');
+        showToast('Free Camera: Drag to rotate around Eda, scroll to zoom, & tap any Gift Box! 🎁');
       }
       return next;
     });
@@ -143,23 +201,65 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
     if (next) soundEngine.playClick();
   };
 
-  const handleGiftClick = () => {
+  const handleBoxClick = useCallback((box: GiftBoxItem) => {
     soundEngine.playUnlockFanfare();
-    setGiftOpened(true);
-    setShowGiftModal(true);
-  };
+    setOpenedBoxIds((prev) => (prev.includes(box.id) ? prev : [...prev, box.id]));
+    setActiveBox(box);
+  }, []);
 
-  const handleFlowerClick = (idx: number) => {
-    const messages = BIRTHDAY_CONFIG.flowerMessages;
-    showToast(messages[idx % messages.length]);
-  };
+  const handleFlowerClick = useCallback(
+    (idx: number) => {
+      const messages = BIRTHDAY_CONFIG.flowerMessages;
+      showToast(messages[idx % messages.length]);
+    },
+    [showToast]
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        if (holdDirectionRef.current !== 1) {
+          setExploreMode(false);
+          setAutoPlay(false);
+          stepTargetRef.current = null;
+          holdDirectionRef.current = 1;
+        }
+      } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+        if (holdDirectionRef.current !== -1) {
+          setExploreMode(false);
+          setAutoPlay(false);
+          stepTargetRef.current = null;
+          holdDirectionRef.current = -1;
+        }
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        handleTapStepForward();
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (
+        e.key === 'ArrowUp' ||
+        e.key === 'w' ||
+        e.key === 'W' ||
+        e.key === 'ArrowDown' ||
+        e.key === 's' ||
+        e.key === 'S'
+      ) {
+        holdDirectionRef.current = 0;
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [handleTapStepForward]);
 
   if (!webglAvailable) {
     return <WebGLFallback />;
   }
 
-  const currentScene = BIRTHDAY_CONFIG.scenes[sceneIndex];
-  const isFinale = sceneIndex === totalScenes - 1 && !exploreMode;
   const finalTitle = BIRTHDAY_CONFIG.finalMessage.headingTemplate.replace(
     '{NAME}',
     BIRTHDAY_CONFIG.recipientName.toUpperCase()
@@ -171,16 +271,22 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
         <Canvas
           shadows
           dpr={[1, 2]}
-          camera={{ position: [2.8, 2.5, 14.8], fov: 48, near: 0.1, far: 160 }}
+          camera={{ position: [1.4, 2.55, 19.1], fov: 48, near: 0.1, far: 160 }}
         >
           <Suspense fallback={null}>
             <DreamyWorldScene
-              sceneIndex={sceneIndex}
+              pathProgressRef={pathProgressRef}
+              stepTargetRef={stepTargetRef}
+              holdDirectionRef={holdDirectionRef}
+              autoPlay={autoPlay}
               exploreMode={exploreMode}
-              giftOpened={giftOpened}
-              onGiftClick={handleGiftClick}
+              openedBoxIds={openedBoxIds}
+              onProgressSync={handleProgressSync}
+              onReachFinale={handleReachFinale}
+              onBoxClick={handleBoxClick}
               onFlowerClick={handleFlowerClick}
               onInfoToast={showToast}
+              onPathTapWalk={handleTapStepForward}
             />
           </Suspense>
         </Canvas>
@@ -202,25 +308,45 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
           pointerEvents: 'none',
         }}
       >
-        <div
-          className="hud-pill"
-          style={{
-            pointerEvents: 'auto',
-            padding: '8px 16px',
-            borderRadius: '999px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            fontSize: '13px',
-            fontWeight: 700,
-          }}
-        >
-          <Sparkles size={15} color="#ffd670" />
-          <span>
-            {exploreMode
-              ? 'Free Explore Mode'
-              : `${currentScene.badge} · ${currentScene.title}`}
-          </span>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', pointerEvents: 'auto' }}>
+          <div
+            className="hud-pill"
+            style={{
+              padding: '8px 15px',
+              borderRadius: '999px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontSize: '13px',
+              fontWeight: 700,
+            }}
+          >
+            <Sparkles size={15} color="#ffd670" />
+            <span>
+              {exploreMode
+                ? 'Free Camera'
+                : `${currentScene.badge} · ${currentScene.title}`}
+            </span>
+          </div>
+
+          <div
+            className="hud-pill"
+            style={{
+              padding: '8px 14px',
+              borderRadius: '999px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '12px',
+              fontWeight: 700,
+              color: '#ffe8a8',
+            }}
+          >
+            <Gift size={14} color="#ffd670" />
+            <span>
+              Boxes: {openedBoxIds.length} / {BIRTHDAY_CONFIG.giftBoxes.length}
+            </span>
+          </div>
         </div>
 
         <div
@@ -235,7 +361,6 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
           <button
             onClick={handleToggleMusic}
             className="hud-pill"
-            title={musicOn ? 'Music ON' : 'Music OFF'}
             style={{
               padding: '8px 13px',
               borderRadius: '999px',
@@ -254,7 +379,6 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
           <button
             onClick={handleToggleSfx}
             className="hud-pill"
-            title={sfxOn ? 'Sound Effects ON' : 'Sound Effects OFF'}
             style={{
               padding: '8px 13px',
               borderRadius: '999px',
@@ -286,12 +410,12 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
             }}
           >
             <Compass size={14} />
-            <span>{exploreMode ? 'Return to Story' : 'Explore World'}</span>
+            <span>{exploreMode ? 'Follow Mode' : 'Explore World'}</span>
           </button>
 
           {!isFinale && !exploreMode && (
             <button
-              onClick={handleSkipAnimation}
+              onClick={handleSkipToFinale}
               className="hud-pill"
               style={{
                 padding: '8px 13px',
@@ -305,13 +429,13 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
               }}
             >
               <SkipForward size={14} />
-              <span>Skip</span>
+              <span>Finale</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Interactive Toast Banner (when clicking flowers, castle, teddy, cat, etc.) */}
+      {/* Centered Toast Banner */}
       <AnimatePresence>
         {toast && (
           <div
@@ -348,7 +472,7 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
         )}
       </AnimatePresence>
 
-      {/* Scene 9 Final Birthday Banner */}
+      {/* Centered Scene 9 Final Birthday Banner */}
       <AnimatePresence>
         {isFinale && (
           <div
@@ -448,7 +572,16 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
                     <RotateCcw size={15} /> Replay Journey
                   </button>
                   <button
-                    onClick={handleGiftClick}
+                    onClick={() =>
+                      handleBoxClick({
+                        id: 'finale-gift',
+                        position: [0, 0, 0],
+                        color: '#ff5d9e',
+                        ribbonColor: '#ffd670',
+                        title: BIRTHDAY_CONFIG.finalMessage.giftPopupTitle,
+                        message: BIRTHDAY_CONFIG.finalMessage.giftPopupMessage,
+                      })
+                    }
                     className="font-display"
                     style={{
                       padding: '10px 18px',
@@ -464,7 +597,7 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
                       gap: '6px',
                     }}
                   >
-                    <Gift size={15} /> Open Gift
+                    <Gift size={15} /> Final Gift
                   </button>
                 </div>
               </div>
@@ -473,15 +606,15 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
         )}
       </AnimatePresence>
 
-      {/* Bottom Cinematic Pill HUD (inspired by reference video 2) */}
+      {/* Bottom Video-Game Controls & Path Progress HUD */}
       <div
         style={{
           position: 'fixed',
-          bottom: '16px',
+          bottom: '14px',
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 20,
-          width: 'min(95vw, 660px)',
+          width: 'min(96vw, 720px)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -492,75 +625,99 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
           <div
             className="hud-pill"
             style={{
-              padding: '8px 16px',
+              padding: '7px 15px',
               borderRadius: '16px',
-              fontSize: '13px',
+              fontSize: '12.5px',
               fontWeight: 600,
               textAlign: 'center',
               maxWidth: '92vw',
             }}
           >
-            {currentScene.subtitle}
+            {isWalking
+              ? `Walking along path (${Math.round(progress * 100)}%) — Tap any Gift Box 🎁 to open!`
+              : 'Stopped here ♡ Tap "Walk Forward" / the path to move, or tap any glowing Gift Box 🎁'}
           </div>
         )}
 
         <div
           className="hud-pill-light"
           style={{
-            padding: '8px 14px',
+            padding: '9px 14px',
             borderRadius: '999px',
             display: 'flex',
             alignItems: 'center',
-            gap: '10px',
+            gap: '8px',
             flexWrap: 'wrap',
             justifyContent: 'center',
           }}
         >
           <button
-            onClick={handlePrev}
-            disabled={sceneIndex === 0}
-            aria-label="Previous Scene"
+            onPointerDown={() => handleStartHold(-1)}
+            onPointerUp={() => handleStopHold(-1)}
+            onPointerLeave={() => {
+              if (holdDirectionRef.current === -1) holdDirectionRef.current = 0;
+            }}
+            disabled={progress <= 0.005}
+            title="Tap or hold to walk back (S / Down)"
             style={{
-              width: '32px',
-              height: '32px',
-              borderRadius: '50%',
+              padding: '7px 12px',
+              borderRadius: '999px',
               border: 'none',
-              background: sceneIndex === 0 ? 'rgba(0,0,0,0.06)' : '#ffe0ef',
+              background: progress <= 0.005 ? 'rgba(0,0,0,0.06)' : '#ffe5f2',
               color: '#7c2b59',
-              display: 'flex',
+              fontSize: '13px',
+              fontWeight: 700,
+              display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              cursor: sceneIndex === 0 ? 'not-allowed' : 'pointer',
-              opacity: sceneIndex === 0 ? 0.45 : 1,
+              gap: '4px',
+              cursor: progress <= 0.005 ? 'not-allowed' : 'pointer',
+              opacity: progress <= 0.005 ? 0.45 : 1,
             }}
           >
-            <ChevronLeft size={18} />
+            <ArrowLeft size={15} /> Back
           </button>
 
-          {/* Progress Dots */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <button
+            onClick={handleToggleAutoPlay}
+            title={autoPlay ? 'Pause right here' : 'Play continuous walk'}
+            className="font-display"
+            style={{
+              padding: '7px 15px',
+              borderRadius: '999px',
+              border: 'none',
+              background: autoPlay ? '#f2e6ff' : 'linear-gradient(135deg, #9d7be8, #7a5af5)',
+              color: autoPlay ? '#6b3e99' : '#ffffff',
+              fontSize: '13px',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              cursor: 'pointer',
+            }}
+          >
+            {autoPlay ? <Pause size={15} /> : <Play size={15} />}
+            <span>{autoPlay ? 'Pause' : 'Play'}</span>
+          </button>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
             {BIRTHDAY_CONFIG.scenes.map((s, idx) => {
-              const active = idx === sceneIndex && !exploreMode;
+              const active = idx === currentMilestoneIdx;
               return (
                 <button
                   key={s.id}
-                  onClick={() => {
-                    soundEngine.playClick();
-                    setExploreMode(false);
-                    setSceneIndex(idx);
-                  }}
+                  onClick={() => handleJumpToMilestone(idx)}
                   title={`${s.badge}: ${s.title}`}
                   style={{
-                    width: active ? '22px' : '9px',
-                    height: '9px',
+                    width: active ? '20px' : '8px',
+                    height: '8px',
                     borderRadius: '999px',
                     border: 'none',
                     cursor: 'pointer',
                     background: active
                       ? 'linear-gradient(90deg, #ff5d9e, #9d7be8)'
-                      : idx < sceneIndex
+                      : idx < currentMilestoneIdx
                         ? '#ff9ec7'
-                        : 'rgba(130, 86, 150, 0.3)',
+                        : 'rgba(130, 86, 150, 0.28)',
                     transition: 'all 0.25s ease',
                   }}
                 />
@@ -569,63 +726,47 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
           </div>
 
           <button
-            onClick={() => {
-              soundEngine.playClick();
-              setExploreMode(false);
-              setIsPlaying((p) => !p);
+            onPointerDown={() => handleStartHold(1)}
+            onPointerUp={() => handleStopHold(1)}
+            onPointerLeave={() => {
+              if (holdDirectionRef.current === 1) holdDirectionRef.current = 0;
             }}
-            aria-label={isPlaying ? 'Pause Journey' : 'Play Journey'}
+            disabled={progress >= 0.995}
+            title="Tap to step forward or hold to walk (W / Up / Space)"
+            className="font-display"
             style={{
-              width: '32px',
-              height: '32px',
-              borderRadius: '50%',
-              border: 'none',
-              background: '#f2e6ff',
-              color: '#6b3e99',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-            }}
-          >
-            {isPlaying ? <Pause size={15} /> : <Play size={15} />}
-          </button>
-
-          <button
-            onClick={handleNext}
-            disabled={sceneIndex === totalScenes - 1}
-            style={{
-              padding: '6px 14px',
+              padding: '8px 18px',
               borderRadius: '999px',
               border: 'none',
               background:
-                sceneIndex === totalScenes - 1
+                progress >= 0.995
                   ? 'rgba(0,0,0,0.08)'
                   : 'linear-gradient(135deg, #ff5d9e, #9d7be8)',
-              color: sceneIndex === totalScenes - 1 ? '#7c2b59' : '#ffffff',
-              fontSize: '13px',
+              color: progress >= 0.995 ? '#7c2b59' : '#ffffff',
+              fontSize: '13.5px',
               fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '4px',
-              cursor: sceneIndex === totalScenes - 1 ? 'not-allowed' : 'pointer',
-              opacity: sceneIndex === totalScenes - 1 ? 0.5 : 1,
+              gap: '5px',
+              cursor: progress >= 0.995 ? 'not-allowed' : 'pointer',
+              opacity: progress >= 0.995 ? 0.5 : 1,
+              boxShadow: progress >= 0.995 ? 'none' : '0 4px 14px rgba(255, 93, 158, 0.35)',
             }}
           >
-            <span>Next</span>
-            <ChevronRight size={16} />
+            <Footprints size={15} />
+            <span>Walk Forward</span>
           </button>
         </div>
       </div>
 
-      {/* Gift Message Popup Modal */}
+      {/* Gift Box Message Modal */}
       <AnimatePresence>
-        {showGiftModal && (
+        {activeBox && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setShowGiftModal(false)}
+            onClick={() => setActiveBox(null)}
             style={{
               position: 'fixed',
               inset: 0,
@@ -645,7 +786,7 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
               onClick={(e) => e.stopPropagation()}
               className="dreamy-glass-card"
               style={{
-                maxWidth: '440px',
+                maxWidth: '450px',
                 width: '100%',
                 borderRadius: '30px',
                 padding: '30px 26px',
@@ -655,25 +796,25 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
               <div style={{ fontSize: '54px', marginBottom: '10px' }}>🎁</div>
               <h3
                 className="font-display"
-                style={{ fontSize: '25px', color: '#9e2e6b', marginBottom: '10px' }}
+                style={{ fontSize: '24px', color: '#9e2e6b', marginBottom: '10px' }}
               >
-                {BIRTHDAY_CONFIG.finalMessage.giftPopupTitle}
+                {activeBox.title}
               </h3>
               <p
                 style={{
-                  fontSize: '15px',
+                  fontSize: '15.5px',
                   lineHeight: 1.6,
                   color: '#5a2852',
                   fontWeight: 600,
                   marginBottom: '20px',
                 }}
               >
-                {BIRTHDAY_CONFIG.finalMessage.giftPopupMessage}
+                {activeBox.message}
               </p>
               <button
                 onClick={() => {
                   soundEngine.playClick();
-                  setShowGiftModal(false);
+                  setActiveBox(null);
                 }}
                 className="font-display"
                 style={{
@@ -687,7 +828,7 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
                   cursor: 'pointer',
                 }}
               >
-                Close ♡
+                Keep Exploring ♡
               </button>
             </motion.div>
           </motion.div>

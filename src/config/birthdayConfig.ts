@@ -30,6 +30,15 @@ export interface SceneNarrative {
   badge: string;
 }
 
+export interface GiftBoxItem {
+  id: string;
+  position: [number, number, number];
+  color: string;
+  ribbonColor: string;
+  title: string;
+  message: string;
+}
+
 export interface BirthdayConfig {
   // Recipient & Sender
   recipientName: string;
@@ -72,6 +81,9 @@ export interface BirthdayConfig {
     giftGiver: CharacterConfig;
   };
 
+  // Interactive Mystery / Gift Boxes along the decoded path
+  giftBoxes: GiftBoxItem[];
+
   // Interactive World Messages
   flowerMessages: string[];
   landmarkMessages: {
@@ -89,9 +101,9 @@ export interface BirthdayConfig {
 }
 
 export const BIRTHDAY_CONFIG: BirthdayConfig = {
-  recipientName: 'Princess',
-  gateWelcomeName: 'Cutie',
-  birthdayDate: 'A Special Day ♡',
+  recipientName: 'Eda',
+  gateWelcomeName: 'Eda',
+  birthdayDate: 'Happy Birthday Eda ♡',
 
   // PLACEHOLDER PASSCODE — Replace "1234" with your chosen digits (supports 0-9, *, #)
   passcode: '1234',
@@ -99,32 +111,32 @@ export const BIRTHDAY_CONFIG: BirthdayConfig = {
   devBypass: false,
 
   opening: {
-    heading: 'HEY, YOU! ♡',
-    subheading: 'Someone has prepared a little world just for you...',
+    heading: 'HEY, EDA! ♡',
+    subheading: 'Someone has prepared a little 3D world just for you...',
     yesLabel: 'YES, SHOW ME! ♡',
     laterLabel: 'MAYBE LATER',
-    laterReply: 'Aww, Teddy is waiting with your gift! Tap "YES, SHOW ME! ♡" whenever you’re ready 🧸',
+    laterReply: 'Aww, Teddy is waiting with your gifts! Tap "YES, SHOW ME! ♡" whenever you’re ready 🧸',
   },
 
   passwordGate: {
     title: 'ENTER THE MAGIC CODE ♡',
-    subtitle: 'Unlock your birthday invitation to enter the dreamy 3D world',
+    subtitle: 'Unlock your birthday invitation to explore your dreamy 3D world',
     wrongMessage: "Oops! That's not the magic word ♡",
-    successMessage: 'Opening your dreamy little world... ♡',
-    heartFrameCaption: 'Made with love ♡',
+    successMessage: 'Opening your dreamy little world, Eda... ♡',
+    heartFrameCaption: 'For Eda ♡',
   },
 
   finalMessage: {
     headingTemplate: 'HAPPY BIRTHDAY, {NAME}! ♡',
     subtitle: 'A little world, made to remind you how special you are.',
-    giftPopupTitle: 'A Secret Birthday Wish 🎁',
+    giftPopupTitle: 'A Secret Birthday Wish for Eda 🎁',
     giftPopupMessage:
-      'May your life always feel as warm as golden sunlight, as magical as floating islands under a starry sky, and as joyful as today. You deserve every single star in this universe! ♡',
+      'Happy Birthday, Eda! Thank you for being one of the brightest, kindest, and most irreplaceable parts of my life. May every dream you wish for come true! ♡',
   },
 
   characters: {
     birthdayGirl: {
-      label: 'Birthday Girl',
+      label: 'Eda',
       skinColor: '#ffd9c7',
       hairColor: '#261a20',
       hairStyle: 'long',
@@ -146,6 +158,57 @@ export const BIRTHDAY_CONFIG: BirthdayConfig = {
       hasCrown: false,
     },
   },
+
+  giftBoxes: [
+    {
+      id: 'box-gate',
+      position: [1.65, 0.14, 10.2],
+      color: '#ff79b3',
+      ribbonColor: '#ffd670',
+      title: 'Box #1 — Welcome Note 🌸',
+      message: 'Welcome to your birthday island, Eda! Every step on this path hides a tiny wish made just for you ♡',
+    },
+    {
+      id: 'box-castle',
+      position: [-1.75, 0.14, -4.4],
+      color: '#c89eff',
+      ribbonColor: '#ffd670',
+      title: 'Box #2 — The Princess Crown 👑',
+      message: 'Even an entire pastel castle isn’t as bright as your smile when you’re genuinely happy, Eda! ♡',
+    },
+    {
+      id: 'box-well',
+      position: [-5.4, 0.14, -4.6],
+      color: '#72d6ff',
+      ribbonColor: '#ffffff',
+      title: 'Box #3 — Wishing Well Secret ✨',
+      message: 'If you ever feel tired or low, remember you never have to carry anything alone. I’m always in your corner ♡',
+    },
+    {
+      id: 'box-picnic',
+      position: [-5.6, 0.14, 3.2],
+      color: '#ffa8cf',
+      ribbonColor: '#ffd670',
+      title: 'Box #4 — Cozy Memories 🍰',
+      message: 'From silly late-night banter to quiet comfort — every single moment with you is my favorite memory, Eda ♡',
+    },
+    {
+      id: 'box-teddy',
+      position: [5.4, 0.14, 6.4],
+      color: '#ffd670',
+      ribbonColor: '#ff5d9e',
+      title: 'Box #5 — Teddy’s Big Hug 🧸',
+      message: 'Sending you the biggest, warmest birthday hug! Never stop being creative, sweet, and 100% yourself ♡',
+    },
+    {
+      id: 'box-swing',
+      position: [5.2, 0.14, -1.8],
+      color: '#ff5d9e',
+      ribbonColor: '#fff0c2',
+      title: 'Box #6 — Starlit Promise 🌙',
+      message: 'No matter how many birthdays pass, you will always be deeply special to me. Happy Birthday, Eda! ♡',
+    },
+  ],
 
   flowerMessages: [
     'You brighten every room you walk into 🌸',

@@ -4,6 +4,7 @@ import { Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { BIRTHDAY_CONFIG } from '../config/birthdayConfig';
 import { PastelTree3D } from './NatureAndEffects3D';
+import { DECODED_WORLD_CURVE } from './pathData';
 
 function createSignTexture(title: string, subtitle?: string, bg = '#fff7fb', fg = '#7a2b56'): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -95,7 +96,9 @@ function createOtterCardTexture(): THREE.CanvasTexture {
 /* ==========================================================================
    WATER, ISLAND, PATHS & BRIDGE + PIER
    ========================================================================== */
-export const WaterAndBridges3D: React.FC = () => {
+export const WaterAndBridges3D: React.FC<{ onPathTap?: () => void }> = ({ onPathTap }) => {
+  const pathStones = useMemo(() => DECODED_WORLD_CURVE.getSpacedPoints(38), []);
+
   return (
     <group>
       {/* Vast Shimmering Pastel Lake / Ocean */}
@@ -111,32 +114,41 @@ export const WaterAndBridges3D: React.FC = () => {
       </mesh>
 
       {/* Main Pastel Green Meadow Island */}
-      <mesh position={[0, -0.05, 0]} receiveShadow>
+      <mesh
+        position={[0, -0.05, 0]}
+        receiveShadow
+        onClick={(e) => {
+          if (onPathTap) {
+            e.stopPropagation();
+            onPathTap();
+          }
+        }}
+      >
         <cylinderGeometry args={[17.8, 18.8, 0.34, 48]} />
         <meshStandardMaterial color="#84d468" roughness={0.85} />
       </mesh>
 
-      {/* Winding Cream Stone Walkway */}
-      {[
-        [0, 0.13, 10.5],
-        [0, 0.13, 8.6],
-        [0, 0.13, 6.7],
-        [0, 0.13, 4.8],
-        [0, 0.13, 2.9],
-        [0, 0.13, 1.0],
-        [0, 0.13, -0.9],
-        [0, 0.13, -2.8],
-        [0, 0.13, -4.7],
-        [-2.2, 0.13, 3.8],
-        [-4.5, 0.13, 4.2],
-        [2.4, 0.13, 3.8],
-        [4.6, 0.13, 4.5],
-        [3.6, 0.13, -1.2],
-        [6.0, 0.13, -1.4],
-      ].map((p, idx) => (
-        <mesh key={idx} position={p as [number, number, number]} rotation={[-Math.PI / 2, 0, idx * 0.4]} receiveShadow>
-          <circleGeometry args={[0.88, 12]} />
-          <meshStandardMaterial color="#ede0d4" roughness={0.9} />
+      {/* Decoded Adventure Stepping-Stone Path */}
+      {pathStones.map((pt, idx) => (
+        <mesh
+          key={idx}
+          position={[pt.x, 0.135, pt.z]}
+          rotation={[-Math.PI / 2, 0, idx * 0.45]}
+          receiveShadow
+          onClick={(e) => {
+            if (onPathTap) {
+              e.stopPropagation();
+              onPathTap();
+            }
+          }}
+        >
+          <circleGeometry args={[0.62, 14]} />
+          <meshStandardMaterial
+            color={idx % 4 === 0 ? '#ffe5f0' : '#f3e7dc'}
+            emissive={idx % 4 === 0 ? '#ffb7d5' : '#000000'}
+            emissiveIntensity={idx % 4 === 0 ? 0.18 : 0}
+            roughness={0.85}
+          />
         </mesh>
       ))}
 
