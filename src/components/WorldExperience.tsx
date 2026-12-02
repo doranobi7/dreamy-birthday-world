@@ -62,6 +62,7 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
   const [exploreMode, setExploreMode] = useState(false);
   const [musicOn, setMusicOn] = useState(soundEngine.isMusicEnabled());
   const [sfxOn, setSfxOn] = useState(soundEngine.isSfxEnabled());
+  const [cakeCut, setCakeCut] = useState(false);
   const [openedBoxIds, setOpenedBoxIds] = useState<string[]>([]);
   const [activeBox, setActiveBox] = useState<GiftBoxItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -82,7 +83,8 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
     0
   );
   const currentScene = BIRTHDAY_CONFIG.scenes[currentMilestoneIdx];
-  const isFinale = progress >= 0.985 && !exploreMode;
+  const isCakeReady = progress >= 0.91 && !cakeCut && !exploreMode;
+  const isFinale = cakeCut && progress >= 0.97 && !exploreMode;
 
   const handleProgressSync = useCallback((p: number, walking: boolean) => {
     setProgress(p);
@@ -156,17 +158,29 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
   };
 
   const handleSkipToFinale = () => {
-    soundEngine.playUnlockFanfare();
+    soundEngine.playSparkle();
+    setExploreMode(false);
+    setAutoPlay(false);
+    stepTargetRef.current = null;
+    pathProgressRef.current = 0.95;
+    setProgress(0.95);
+  };
+
+  const handleCutCake = useCallback(() => {
+    soundEngine.playCakeCutCelebration();
+    setCakeCut(true);
     setExploreMode(false);
     setAutoPlay(false);
     stepTargetRef.current = null;
     pathProgressRef.current = 1;
     setProgress(1);
-  };
+    showToast('Make a wish! ✨ Lightning & Hearts for Princess Bugu (Eda) ♡');
+  }, [showToast]);
 
   const handleReplayJourney = () => {
     soundEngine.playSparkle();
     setExploreMode(false);
+    setCakeCut(false);
     stepTargetRef.current = null;
     pathProgressRef.current = 0;
     setProgress(0);
@@ -280,9 +294,11 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
               holdDirectionRef={holdDirectionRef}
               autoPlay={autoPlay}
               exploreMode={exploreMode}
+              cakeCut={cakeCut}
               openedBoxIds={openedBoxIds}
               onProgressSync={handleProgressSync}
               onReachFinale={handleReachFinale}
+              onCutCake={handleCutCake}
               onBoxClick={handleBoxClick}
               onFlowerClick={handleFlowerClick}
               onInfoToast={showToast}
@@ -467,6 +483,67 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
               }}
             >
               {toast}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Scene 8: Birthday Cake Cut Prompt */}
+      <AnimatePresence>
+        {isCakeReady && (
+          <div
+            style={{
+              position: 'fixed',
+              top: '74px',
+              left: 0,
+              right: 0,
+              zIndex: 18,
+              display: 'flex',
+              justifyContent: 'center',
+              pointerEvents: 'none',
+              padding: '0 16px',
+            }}
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 16, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.92 }}
+              className="hud-pill"
+              style={{
+                padding: '18px 24px',
+                borderRadius: '26px',
+                textAlign: 'center',
+                maxWidth: '460px',
+                width: '92vw',
+                pointerEvents: 'auto',
+              }}
+            >
+              <div style={{ fontSize: '12px', letterSpacing: '1.8px', color: '#ffd670', fontWeight: 700, marginBottom: '4px' }}>
+                🎂 BIRTHDAY SURPRISE 🎂
+              </div>
+              <h2 className="font-display" style={{ fontSize: '24px', color: '#ffffff', marginBottom: '6px' }}>
+                Make a Wish, Princess Bugu! ♡
+              </h2>
+              <p style={{ fontSize: '13.5px', color: '#ffe3f1', fontWeight: 600, marginBottom: '14px' }}>
+                Tap below (or tap your 3D cake) to cut the birthday cake!
+              </p>
+              <button
+                onClick={handleCutCake}
+                className="font-display"
+                style={{
+                  padding: '11px 26px',
+                  borderRadius: '999px',
+                  border: '2px solid #ffffff',
+                  background: 'linear-gradient(135deg, #ff5d9e, #ffb703)',
+                  color: '#ffffff',
+                  fontSize: '16px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: '0 8px 24px rgba(255, 93, 158, 0.5)',
+                }}
+              >
+                🎂🔪 Cut the Cake! ♡
+              </button>
             </motion.div>
           </div>
         )}

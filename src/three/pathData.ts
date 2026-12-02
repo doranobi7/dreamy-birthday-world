@@ -29,9 +29,9 @@ export const MILESTONE_T: number[] = [
   0.34, // 2: The Castle
   0.58, // 3: The Picnic
   0.76, // 4: The Teddy Surprise
-  0.84, // 5: Floating Islands & Dragon
-  0.89, // 6: The Magical Swing
-  0.94, // 7: The Starry Night
-  0.98, // 8: The Heart Surprise
-  1.0,  // 9: Final Birthday Message
+  0.82, // 5: Floating Islands & Dragon
+  0.87, // 6: The Magical Swing
+  0.91, // 7: The Starry Night
+  0.95, // 8: The Birthday Cake
+  1.0,  // 9: Final Celebration (Lightning + Heart + Banner)
 ];

@@ -497,3 +497,227 @@ export const FloatingGiftBox3D: React.FC<{
     </group>
   );
 };
+
+/* ==========================================================================
+   3D MULTI-TIER BIRTHDAY CAKE WITH ANIMATED SLICE CUT
+   ========================================================================== */
+export const BirthdayCake3D: React.FC<{
+  position: [number, number, number];
+  cut: boolean;
+  onClick: () => void;
+}> = ({ position, cut, onClick }) => {
+  const sliceRef = useRef<THREE.Group>(null);
+  const flameRefs = useRef<Array<THREE.Mesh | null>>([]);
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    if (sliceRef.current) {
+      const targetZ = cut ? 0.56 : 0.24;
+      const targetY = cut ? 0.98 : 0.9;
+      sliceRef.current.position.z = THREE.MathUtils.lerp(sliceRef.current.position.z, targetZ, 0.12);
+      sliceRef.current.position.y = THREE.MathUtils.lerp(sliceRef.current.position.y, targetY, 0.12);
+    }
+    flameRefs.current.forEach((f, idx) => {
+      if (f) {
+        f.scale.setScalar(0.92 + Math.sin(t * 14 + idx * 2) * 0.16);
+      }
+    });
+  });
+
+  return (
+    <group
+      position={position}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+    >
+      {/* Pedestal Table */}
+      <mesh position={[0, 0.3, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.14, 0.24, 0.6, 16]} />
+        <meshStandardMaterial color="#fff6fa" roughness={0.5} />
+      </mesh>
+      <mesh position={[0, 0.62, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.78, 0.72, 0.08, 28]} />
+        <meshStandardMaterial color="#ffd670" metalness={0.35} roughness={0.28} />
+      </mesh>
+
+      {/* Bottom Cake Tier */}
+      <mesh position={[0, 0.84, 0]} castShadow>
+        <cylinderGeometry args={[0.56, 0.58, 0.36, 26]} />
+        <meshStandardMaterial color="#ff9ec7" roughness={0.55} />
+      </mesh>
+      {/* Bottom Cream Frosting Pearls */}
+      {Array.from({ length: 12 }).map((_, i) => {
+        const a = (i / 12) * Math.PI * 2;
+        return (
+          <mesh key={i} position={[Math.cos(a) * 0.54, 1.02, Math.sin(a) * 0.54]}>
+            <sphereGeometry args={[0.065, 10, 10]} />
+            <meshStandardMaterial color="#fff7fb" roughness={0.5} />
+          </mesh>
+        );
+      })}
+
+      {/* Top Cake Tier */}
+      <mesh position={[0, 1.16, 0]} castShadow>
+        <cylinderGeometry args={[0.37, 0.38, 0.28, 22]} />
+        <meshStandardMaterial color="#ffe5f1" roughness={0.5} />
+      </mesh>
+      {/* Top Pink Strawberry Rim */}
+      {Array.from({ length: 8 }).map((_, i) => {
+        const a = (i / 8) * Math.PI * 2;
+        return (
+          <mesh key={i} position={[Math.cos(a) * 0.32, 1.31, Math.sin(a) * 0.32]}>
+            <sphereGeometry args={[0.048, 8, 8]} />
+            <meshStandardMaterial color="#ff5d9e" roughness={0.4} />
+          </mesh>
+        );
+      })}
+
+      {/* 3 Lit Candles */}
+      {[
+        [-0.14, 1.4, -0.05],
+        [0, 1.43, 0.06],
+        [0.14, 1.4, -0.05],
+      ].map((p, idx) => (
+        <group key={idx} position={p as [number, number, number]}>
+          <mesh>
+            <cylinderGeometry args={[0.025, 0.025, 0.22, 8]} />
+            <meshStandardMaterial color={idx === 1 ? '#ff7eb6' : '#ffd670'} />
+          </mesh>
+          <mesh
+            ref={(el) => {
+              flameRefs.current[idx] = el;
+            }}
+            position={[0, 0.14, 0]}
+          >
+            <sphereGeometry args={[0.036, 8, 8]} />
+            <meshStandardMaterial color="#fff3a8" emissive="#ffb703" emissiveIntensity={2.4} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Cut Cake Slice that Slides Out on Cake Cut */}
+      <group ref={sliceRef} position={[0, 0.9, 0.24]}>
+        <mesh castShadow>
+          <boxGeometry args={[0.24, 0.28, 0.32]} />
+          <meshStandardMaterial color="#ffc4df" roughness={0.5} />
+        </mesh>
+        <mesh position={[0, 0.15, 0]}>
+          <boxGeometry args={[0.25, 0.05, 0.33]} />
+          <meshStandardMaterial color="#fff8fc" roughness={0.5} />
+        </mesh>
+      </group>
+
+      <Sparkles count={cut ? 42 : 16} scale={[1.8, 1.8, 1.8]} size={cut ? 3.8 : 2.2} speed={0.5} color="#ffd670" />
+    </group>
+  );
+};
+
+/* ==========================================================================
+   DREAMY LIGHTNING BOLTS & SKY FLASHES AFTER CAKE CUT
+   ========================================================================== */
+export const LightningFlash3D: React.FC<{ active: boolean }> = ({ active }) => {
+  const lightRef = useRef<THREE.PointLight>(null);
+  const bolt1Ref = useRef<THREE.Group>(null);
+  const bolt2Ref = useRef<THREE.Group>(null);
+
+  useFrame(({ clock }) => {
+    if (!active) return;
+    const t = clock.getElapsedTime();
+    const pulse = Math.pow(Math.max(0, Math.sin(t * 2.4) * Math.sin(t * 6.7)), 6);
+    if (lightRef.current) {
+      lightRef.current.intensity = pulse * 14;
+    }
+    const vis1 = pulse > 0.28;
+    const vis2 = Math.sin(t * 3.1 + 1.5) > 0.82;
+    if (bolt1Ref.current) bolt1Ref.current.visible = vis1;
+    if (bolt2Ref.current) bolt2Ref.current.visible = vis2;
+  });
+
+  if (!active) return null;
+
+  const renderBolt = (ref: React.RefObject<THREE.Group>, pos: [number, number, number]) => (
+    <group ref={ref} position={pos}>
+      <mesh position={[0, 2.0, 0]} rotation={[0, 0, -0.35]}>
+        <boxGeometry args={[0.16, 2.4, 0.16]} />
+        <meshStandardMaterial color="#ffffff" emissive="#e9c4ff" emissiveIntensity={3.5} />
+      </mesh>
+      <mesh position={[0.4, 0.3, 0]} rotation={[0, 0, 0.4]}>
+        <boxGeometry args={[0.14, 1.8, 0.14]} />
+        <meshStandardMaterial color="#fff5b8" emissive="#ffd670" emissiveIntensity={3.2} />
+      </mesh>
+      <mesh position={[-0.2, -1.2, 0]} rotation={[0, 0, -0.35]}>
+        <boxGeometry args={[0.1, 1.8, 0.1]} />
+        <meshStandardMaterial color="#ffffff" emissive="#e9c4ff" emissiveIntensity={3.5} />
+      </mesh>
+    </group>
+  );
+
+  return (
+    <group>
+      <pointLight ref={lightRef} position={[0, 14, -8]} color="#f4dbff" intensity={0} distance={50} />
+      {renderBolt(bolt1Ref, [-7.5, 13.5, -13])}
+      {renderBolt(bolt2Ref, [7.8, 13.8, -13])}
+    </group>
+  );
+};
+
+/* ==========================================================================
+   FLOATING 3D HEARTS ("DILWALA" EFFECT)
+   ========================================================================== */
+export const FloatingHearts3D: React.FC<{ visible: boolean }> = ({ visible }) => {
+  const hearts = useMemo(
+    () =>
+      Array.from({ length: 14 }, (_, i) => ({
+        x: Math.sin(i * 1.9) * 8.5,
+        yBase: 1.5 + (i % 4) * 1.4,
+        z: -5 + Math.cos(i * 1.4) * 6.5,
+        speed: 0.55 + (i % 3) * 0.18,
+      })),
+    []
+  );
+
+  if (!visible) return null;
+
+  return (
+    <group>
+      {hearts.map((h, i) => (
+        <SingleHeart3D key={i} {...h} offset={i * 0.7} />
+      ))}
+    </group>
+  );
+};
+
+const SingleHeart3D: React.FC<{
+  x: number;
+  yBase: number;
+  z: number;
+  speed: number;
+  offset: number;
+}> = ({ x, yBase, z, speed, offset }) => {
+  const ref = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (ref.current) {
+      const t = clock.getElapsedTime();
+      ref.current.position.y = yBase + ((t * speed + offset) % 9);
+      ref.current.rotation.y = t * 1.2 + offset;
+    }
+  });
+  return (
+    <group ref={ref} position={[x, yBase, z]} scale={0.42}>
+      <mesh position={[-0.22, 0.15, 0]}>
+        <sphereGeometry args={[0.28, 12, 12]} />
+        <meshStandardMaterial color="#ff5d9e" emissive="#ff5d9e" emissiveIntensity={1.4} />
+      </mesh>
+      <mesh position={[0.22, 0.15, 0]}>
+        <sphereGeometry args={[0.28, 12, 12]} />
+        <meshStandardMaterial color="#ff5d9e" emissive="#ff5d9e" emissiveIntensity={1.4} />
+      </mesh>
+      <mesh position={[0, -0.18, 0]} rotation={[Math.PI, 0, 0]}>
+        <coneGeometry args={[0.42, 0.62, 14]} />
+        <meshStandardMaterial color="#ff5d9e" emissive="#ff5d9e" emissiveIntensity={1.4} />
+      </mesh>
+    </group>
+  );
+};

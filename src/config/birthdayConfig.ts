@@ -127,11 +127,11 @@ export const BIRTHDAY_CONFIG: BirthdayConfig = {
   },
 
   finalMessage: {
-    headingTemplate: 'HAPPY BIRTHDAY, {NAME}! ♡',
+    headingTemplate: 'HAPPY BIRTHDAY MY PRINCESS BUGU (EDA)! ♡',
     subtitle: 'A little world, made to remind you how special you are.',
     giftPopupTitle: 'A Secret Birthday Wish for Eda 🎁',
     giftPopupMessage:
-      'Happy Birthday, Eda! Thank you for being one of the brightest, kindest, and most irreplaceable parts of my life. May every dream you wish for come true! ♡',
+      'Happy Birthday, my princess Bugu (Eda)! Thank you for being one of the brightest, kindest, and most irreplaceable parts of my life. May every dream you wish for come true! ♡',
   },
 
   characters: {
@@ -274,14 +274,14 @@ export const BIRTHDAY_CONFIG: BirthdayConfig = {
     {
       id: 8,
       badge: 'Chapter 08',
-      title: 'The Heart Surprise',
-      subtitle: 'A glowing heart constellation lights up the heavens amidst sparkling fireworks.',
+      title: 'The Birthday Cake',
+      subtitle: 'Eda in her princess dress before her glowing birthday cake — tap to cut the cake! 🎂',
     },
     {
       id: 9,
       badge: 'Finale',
-      title: 'Happy Birthday ♡',
-      subtitle: 'A little world, made to remind you how special you are.',
+      title: 'Princess Bugu (Eda) ♡',
+      subtitle: 'Lightning sparkles, glowing hearts & all my birthday wishes for you!',
     },
   ],
 };

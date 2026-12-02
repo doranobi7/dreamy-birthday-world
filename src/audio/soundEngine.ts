@@ -160,6 +160,15 @@ class DreamySoundEngine {
       window.setTimeout(() => this.playMusicBoxTone(f, 0.05, 0.35, 'sine'), idx * 45);
     });
   }
+
+  public playCakeCutCelebration(): void {
+    if (!this.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0].forEach((f, idx) => {
+      window.setTimeout(() => this.playMusicBoxTone(f, 0.085, 0.9, 'sine'), idx * 70);
+    });
+  }
 }
 
 export const soundEngine = new DreamySoundEngine();

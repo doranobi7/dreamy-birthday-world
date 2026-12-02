@@ -7,12 +7,15 @@ import { TeddyBear3D } from './TeddyBear3D';
 import { Character3D, OrangeCat3D, PinkDragon3D } from './StylizedCharacters3D';
 import { DECODED_WORLD_CURVE } from './pathData';
 import {
+  BirthdayCake3D,
   Butterflies3D,
   DreamyClouds3D,
   Fireworks3D,
   FloatingGiftBox3D,
+  FloatingHearts3D,
   HeartConstellation3D,
   InteractiveFlowers3D,
+  LightningFlash3D,
   PastelTree3D,
   SkyLanterns3D,
 } from './NatureAndEffects3D';
@@ -34,9 +37,11 @@ interface DreamyWorldSceneProps {
   holdDirectionRef: React.MutableRefObject<number>;
   autoPlay: boolean;
   exploreMode: boolean;
+  cakeCut: boolean;
   openedBoxIds: string[];
   onProgressSync: (progress: number, isWalking: boolean) => void;
   onReachFinale: () => void;
+  onCutCake: () => void;
   onBoxClick: (box: GiftBoxItem) => void;
   onFlowerClick: (idx: number) => void;
   onInfoToast: (msg: string) => void;
@@ -53,9 +58,11 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
   holdDirectionRef,
   autoPlay,
   exploreMode,
+  cakeCut,
   openedBoxIds,
   onProgressSync,
   onReachFinale,
+  onCutCake,
   onBoxClick,
   onFlowerClick,
   onInfoToast,
@@ -82,10 +89,12 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
   const upVec = useMemo(() => new THREE.Vector3(0, 1, 0), []);
 
   const isStarryPhase = phaseState.progress >= 0.88;
-  const isHeartPhase = phaseState.progress >= 0.94;
-  const isDragonRiding = phaseState.progress >= 0.81 && phaseState.progress < 0.86;
-  const isSwinging = phaseState.progress >= 0.86 && phaseState.progress < 0.91;
-  const wearMatchingHoodies = phaseState.progress >= 0.52 && phaseState.progress < 0.94;
+  const isCakePhase = phaseState.progress >= 0.91;
+  const isCelebration = cakeCut || phaseState.progress >= 0.99;
+  const isDragonRiding = phaseState.progress >= 0.80 && phaseState.progress < 0.85;
+  const isSwinging = phaseState.progress >= 0.85 && phaseState.progress < 0.90;
+  // Switch back to Princess Dress for the Birthday Cake & Final Celebration!
+  const wearMatchingHoodies = phaseState.progress >= 0.52 && phaseState.progress < 0.90;
 
   const treePositions = useMemo(
     () => [
@@ -178,9 +187,10 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
       } else if (isSwinging) {
         tmpCamPos.set(4.0, 2.9, 3.3);
         tmpLook.set(8.4, 2.2, -1.6);
-      } else if (nextT >= 0.96) {
-        tmpCamPos.set(0, 2.2, 11.4);
-        tmpLook.set(0, 5.4, -8.5);
+      } else if (nextT >= 0.91) {
+        // Birthday Cake & Grand Finale framing showing Couple (in Dress) + Cake + Castle + Heart Constellation
+        tmpCamPos.set(0, 2.35, 10.6);
+        tmpLook.set(0, 4.4, -7.0);
       } else {
         tmpRight.crossVectors(tmpTan, upVec).normalize();
         tmpCamPos
@@ -209,7 +219,7 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
           Math.sin(a) * 5.2 - 4
         );
         dragonFlightRef.current.rotation.y = -a;
-      } else if (isHeartPhase) {
+      } else if (isCelebration) {
         const a = elapsed * 0.85;
         dragonFlightRef.current.position.set(
           Math.cos(a) * 5.5,
@@ -315,7 +325,7 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
 
       <group ref={dragonFlightRef} position={[4.5, 0.25, 1.5]}>
         <PinkDragon3D
-          flying={isDragonRiding || isHeartPhase}
+          flying={isDragonRiding || isCelebration}
           scale={0.9}
           onClick={() => onInfoToast(BIRTHDAY_CONFIG.landmarkMessages.dragon)}
         >
@@ -366,9 +376,20 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
         </group>
       )}
 
+      {/* Birthday Cake on Golden Stand (Visible in Cake & Finale scenes, or anytime nearby) */}
+      {isCakePhase && (
+        <BirthdayCake3D
+          position={[0, 0.1, 3.85]}
+          cut={cakeCut}
+          onClick={onCutCake}
+        />
+      )}
+
       <SkyLanterns3D visible={isStarryPhase} />
-      <HeartConstellation3D visible={isHeartPhase} />
-      <Fireworks3D visible={isHeartPhase} />
+      <LightningFlash3D active={isCelebration} />
+      <HeartConstellation3D visible={isCelebration} />
+      <FloatingHearts3D visible={isCelebration} />
+      <Fireworks3D visible={isCelebration} />
     </>
   );
 };
