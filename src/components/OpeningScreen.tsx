@@ -50,7 +50,7 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
       <motion.div
         initial={{ y: 28, opacity: 0, scale: 0.94 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
-        transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] as const }}
         className="dreamy-glass-card"
         style={{
           position: 'relative',
