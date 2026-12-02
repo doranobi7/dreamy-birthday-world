@@ -94,13 +94,13 @@ export const OpeningScreen: React.FC<OpeningScreenProps> = ({
           }}
         >
           {webglAvailable ? (
-            <Canvas camera={{ position: [0, 0.85, 2.55], fov: 40 }}>
+            <Canvas camera={{ position: [0, 0.55, 3.05], fov: 40 }}>
               <ambientLight intensity={1.1} />
               <directionalLight position={[2, 4, 3]} intensity={1.3} color="#fff5f9" />
               <pointLight position={[-2, 1, 2]} intensity={0.7} color="#ffc2e2" />
               <Suspense fallback={null}>
                 <Float speed={2.2} rotationIntensity={0.2} floatIntensity={0.35}>
-                  <TeddyBear3D position={[0, -0.45, 0]} scale={0.95} waving carryingGift />
+                  <TeddyBear3D position={[0, -0.58, 0]} scale={0.86} waving carryingGift />
                 </Float>
               </Suspense>
             </Canvas>

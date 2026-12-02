@@ -314,143 +314,162 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
       {/* Interactive Toast Banner (when clicking flowers, castle, teddy, cat, etc.) */}
       <AnimatePresence>
         {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: -14, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="hud-pill-light"
+          <div
             style={{
               position: 'fixed',
               top: '70px',
-              left: '50%',
-              transform: 'translateX(-50%)',
+              left: 0,
+              right: 0,
               zIndex: 25,
-              padding: '10px 20px',
-              borderRadius: '999px',
-              fontSize: '14px',
-              fontWeight: 700,
-              maxWidth: '90vw',
-              textAlign: 'center',
+              display: 'flex',
+              justifyContent: 'center',
+              pointerEvents: 'none',
+              padding: '0 16px',
             }}
           >
-            {toast}
-          </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: -14, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="hud-pill-light"
+              style={{
+                padding: '10px 20px',
+                borderRadius: '999px',
+                fontSize: '14px',
+                fontWeight: 700,
+                maxWidth: '90vw',
+                textAlign: 'center',
+                pointerEvents: 'auto',
+              }}
+            >
+              {toast}
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
 
       {/* Scene 9 Final Birthday Banner */}
       <AnimatePresence>
         {isFinale && (
-          <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.7 }}
+          <div
             style={{
               position: 'fixed',
-              top: '76px',
-              left: '50%',
-              transform: 'translateX(-50%)',
+              top: '70px',
+              left: 0,
+              right: 0,
               zIndex: 18,
-              textAlign: 'center',
-              width: 'min(92vw, 660px)',
+              display: 'flex',
+              justifyContent: 'center',
               pointerEvents: 'none',
+              padding: '0 16px',
             }}
           >
-            <div
-              className="hud-pill"
+            <motion.div
+              initial={{ opacity: 0, y: 20, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.7 }}
               style={{
-                padding: '22px 26px',
-                borderRadius: '28px',
-                pointerEvents: 'auto',
+                textAlign: 'center',
+                width: 'min(92vw, 640px)',
+                pointerEvents: 'none',
               }}
             >
-              <div style={{ fontSize: '12px', letterSpacing: '2px', color: '#ffd670', fontWeight: 700, marginBottom: '6px' }}>
-                {BIRTHDAY_CONFIG.birthdayDate}
-              </div>
-              <h1
-                className="font-display"
+              <div
+                className="hud-pill"
                 style={{
-                  fontSize: 'clamp(28px, 5.5vw, 44px)',
-                  fontWeight: 700,
-                  color: '#ffffff',
-                  textShadow: '0 0 24px rgba(255, 130, 190, 0.75)',
-                  marginBottom: '6px',
+                  padding: '20px 24px',
+                  borderRadius: '28px',
+                  pointerEvents: 'auto',
                 }}
               >
-                {finalTitle}
-              </h1>
-              <p
-                style={{
-                  fontSize: 'clamp(14px, 3vw, 17px)',
-                  color: '#ffe3f1',
-                  fontWeight: 600,
-                  marginBottom: '16px',
-                }}
-              >
-                {BIRTHDAY_CONFIG.finalMessage.subtitle}
-              </p>
-              <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
-                <button
-                  onClick={handleToggleExplore}
+                <div style={{ fontSize: '12px', letterSpacing: '2px', color: '#ffd670', fontWeight: 700, marginBottom: '6px' }}>
+                  {BIRTHDAY_CONFIG.birthdayDate}
+                </div>
+                <h1
                   className="font-display"
                   style={{
-                    padding: '10px 20px',
-                    borderRadius: '999px',
-                    border: '1.5px solid #ffffff',
-                    background: 'linear-gradient(135deg, #ff5d9e, #9d7be8)',
-                    color: '#fff',
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
+                    fontSize: 'clamp(26px, 5vw, 42px)',
+                    fontWeight: 700,
+                    color: '#ffffff',
+                    textShadow: '0 0 24px rgba(255, 130, 190, 0.75)',
+                    marginBottom: '6px',
                   }}
                 >
-                  <Compass size={15} /> Explore World
-                </button>
-                <button
-                  onClick={handleReplayJourney}
-                  className="font-display"
+                  {finalTitle}
+                </h1>
+                <p
                   style={{
-                    padding: '10px 18px',
-                    borderRadius: '999px',
-                    border: '1px solid rgba(255,255,255,0.45)',
-                    background: 'rgba(255,255,255,0.14)',
-                    color: '#fff',
-                    fontSize: '14px',
+                    fontSize: 'clamp(14px, 3vw, 17px)',
+                    color: '#ffe3f1',
                     fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
+                    marginBottom: '16px',
                   }}
                 >
-                  <RotateCcw size={15} /> Replay Journey
-                </button>
-                <button
-                  onClick={handleGiftClick}
-                  className="font-display"
-                  style={{
-                    padding: '10px 18px',
-                    borderRadius: '999px',
-                    border: '1px solid #ffd670',
-                    background: 'rgba(255, 214, 112, 0.2)',
-                    color: '#ffe8a8',
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <Gift size={15} /> Open Gift
-                </button>
+                  {BIRTHDAY_CONFIG.finalMessage.subtitle}
+                </p>
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <button
+                    onClick={handleToggleExplore}
+                    className="font-display"
+                    style={{
+                      padding: '10px 20px',
+                      borderRadius: '999px',
+                      border: '1.5px solid #ffffff',
+                      background: 'linear-gradient(135deg, #ff5d9e, #9d7be8)',
+                      color: '#fff',
+                      fontSize: '14px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                    }}
+                  >
+                    <Compass size={15} /> Explore World
+                  </button>
+                  <button
+                    onClick={handleReplayJourney}
+                    className="font-display"
+                    style={{
+                      padding: '10px 18px',
+                      borderRadius: '999px',
+                      border: '1px solid rgba(255,255,255,0.45)',
+                      background: 'rgba(255,255,255,0.14)',
+                      color: '#fff',
+                      fontSize: '14px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                    }}
+                  >
+                    <RotateCcw size={15} /> Replay Journey
+                  </button>
+                  <button
+                    onClick={handleGiftClick}
+                    className="font-display"
+                    style={{
+                      padding: '10px 18px',
+                      borderRadius: '999px',
+                      border: '1px solid #ffd670',
+                      background: 'rgba(255, 214, 112, 0.2)',
+                      color: '#ffe8a8',
+                      fontSize: '14px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                    }}
+                  >
+                    <Gift size={15} /> Open Gift
+                  </button>
+                </div>
               </div>
-            </div>
-          </motion.div>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
 
