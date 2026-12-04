@@ -493,6 +493,11 @@ export const FloatingGiftBox3D: React.FC<{
           <meshStandardMaterial color={ribbonColor} metalness={0.35} roughness={0.25} />
         </mesh>
       </group>
+      {/* Invisible expanded tap/click hit volume for mobile touch reliability */}
+      <mesh position={[0, 0.35, 0]}>
+        <boxGeometry args={[1.25, 1.15, 1.25]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
       {!opened && <Sparkles count={20} scale={[1.4, 1.4, 1.4]} size={2.8} speed={0.45} color={ribbonColor} />}
     </group>
   );

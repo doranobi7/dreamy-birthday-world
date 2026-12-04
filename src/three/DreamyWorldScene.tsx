@@ -31,6 +31,9 @@ import {
   WelcomeGate3D,
 } from './WorldLandmarks3D';
 
+export type ActivityMode = 'none' | 'table' | 'dragon' | 'star-swing';
+export type NearbyAction = 'table' | 'dragon' | 'star-swing' | null;
+
 interface DreamyWorldSceneProps {
   pathProgressRef: React.MutableRefObject<number>;
   stepTargetRef: React.MutableRefObject<number | null>;
@@ -38,8 +41,15 @@ interface DreamyWorldSceneProps {
   autoPlay: boolean;
   exploreMode: boolean;
   cakeCut: boolean;
+  activityMode: ActivityMode;
+  swingActive: boolean;
   openedBoxIds: string[];
   onProgressSync: (progress: number, isWalking: boolean) => void;
+  onProximityChange: (nearbyAction: NearbyAction, nearbyBox: GiftBoxItem | null) => void;
+  onAutoEnterStarSwing: () => void;
+  onSitAtTable: () => void;
+  onMountDragon: () => void;
+  onMountStarSwing: () => void;
   onReachFinale: () => void;
   onCutCake: () => void;
   onBoxClick: (box: GiftBoxItem) => void;
@@ -59,8 +69,15 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
   autoPlay,
   exploreMode,
   cakeCut,
+  activityMode,
+  swingActive,
   openedBoxIds,
   onProgressSync,
+  onProximityChange,
+  onAutoEnterStarSwing,
+  onSitAtTable,
+  onMountDragon,
+  onMountStarSwing,
   onReachFinale,
   onCutCake,
   onBoxClick,
@@ -75,6 +92,8 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
   const currentLook = useRef(new THREE.Vector3(0, 1.4, 10));
   const lastSyncRef = useRef(0);
   const reachedFinaleRef = useRef(false);
+  const lastNearbyRef = useRef<{ action: NearbyAction; boxId: string | null }>({ action: null, boxId: null });
+  const starAutoTriggeredRef = useRef(false);
 
   const [phaseState, setPhaseState] = useState({
     walking: false,
@@ -87,12 +106,16 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
   const tmpLook = useMemo(() => new THREE.Vector3(), []);
   const tmpRight = useMemo(() => new THREE.Vector3(), []);
   const upVec = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+  const tableCenter = useMemo(() => new THREE.Vector3(-7.6, 0.1, 4.6), []);
+  const dragonCenter = useMemo(() => new THREE.Vector3(4.5, 0.1, 1.5), []);
+  const starSwingCenter = useMemo(() => new THREE.Vector3(8.4, 0.1, -1.6), []);
 
-  const isStarryPhase = phaseState.progress >= 0.88;
-  const isCakePhase = phaseState.progress >= 0.91;
-  const isCelebration = cakeCut || phaseState.progress >= 0.99;
-  const isDragonRiding = phaseState.progress >= 0.80 && phaseState.progress < 0.85;
-  const isSwinging = phaseState.progress >= 0.85 && phaseState.progress < 0.90;
+  const isStarryPhase = phaseState.progress >= 0.86 || activityMode === 'star-swing';
+  const isCakePhase = phaseState.progress >= 0.91 && activityMode === 'none';
+  const isCelebration = cakeCut || (phaseState.progress >= 0.99 && activityMode === 'none');
+  const isDragonRiding = activityMode === 'dragon';
+  const isSwinging = activityMode === 'star-swing';
+  const isSittingAtTable = activityMode === 'table';
   // Switch back to Princess Dress for the Birthday Cake & Final Celebration!
   const wearMatchingHoodies = phaseState.progress >= 0.52 && phaseState.progress < 0.90;
 
@@ -115,31 +138,50 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
     const delta = Math.min(rawDelta, 0.05);
     const elapsed = clock.getElapsedTime();
 
-    // 1. Advance / Hold / Step along the decoded path
+    // 1. Advance / Hold / Step along the decoded path (paused while seated/riding/swinging)
     let movingNow = false;
     let nextT = pathProgressRef.current;
 
-    if (holdDirectionRef.current !== 0) {
-      nextT = THREE.MathUtils.clamp(nextT + delta * 0.085 * holdDirectionRef.current, 0, 1);
-      movingNow = nextT !== pathProgressRef.current;
-    } else if (stepTargetRef.current !== null) {
-      const diff = stepTargetRef.current - nextT;
-      if (Math.abs(diff) <= delta * 0.11) {
-        nextT = stepTargetRef.current;
-        stepTargetRef.current = null;
-        movingNow = false;
-      } else {
-        nextT += Math.sign(diff) * delta * 0.11;
-        movingNow = true;
-      }
-    } else if (autoPlay && !exploreMode) {
-      if (nextT < 1) {
-        nextT = Math.min(1, nextT + delta * 0.042);
-        movingNow = true;
+    if (activityMode === 'none') {
+      if (holdDirectionRef.current !== 0) {
+        nextT = THREE.MathUtils.clamp(nextT + delta * 0.085 * holdDirectionRef.current, 0, 1);
+        movingNow = nextT !== pathProgressRef.current;
+      } else if (stepTargetRef.current !== null) {
+        const diff = stepTargetRef.current - nextT;
+        if (Math.abs(diff) <= delta * 0.11) {
+          nextT = stepTargetRef.current;
+          stepTargetRef.current = null;
+          movingNow = false;
+        } else {
+          nextT += Math.sign(diff) * delta * 0.11;
+          movingNow = true;
+        }
+      } else if (autoPlay && !exploreMode) {
+        if (nextT < 1) {
+          nextT = Math.min(1, nextT + delta * 0.042);
+          movingNow = true;
+        }
       }
     }
 
     pathProgressRef.current = nextT;
+
+    if (nextT < 0.80) {
+      starAutoTriggeredRef.current = false;
+    }
+
+    if (
+      activityMode === 'none' &&
+      !starAutoTriggeredRef.current &&
+      nextT >= 0.855 &&
+      nextT <= 0.888
+    ) {
+      starAutoTriggeredRef.current = true;
+      stepTargetRef.current = null;
+      holdDirectionRef.current = 0;
+      movingNow = false;
+      onAutoEnterStarSwing();
+    }
 
     if (nextT >= 0.995 && !reachedFinaleRef.current) {
       reachedFinaleRef.current = true;
@@ -159,7 +201,7 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
     }
 
     // 2. Smooth Sky & Fog Interpolation
-    const goalSky = nextT >= 0.88 ? SKY_NIGHT : nextT >= 0.72 ? SKY_DUSK : SKY_DAY;
+    const goalSky = nextT >= 0.86 || activityMode === 'star-swing' ? SKY_NIGHT : nextT >= 0.72 ? SKY_DUSK : SKY_DAY;
     skyColor.current.lerp(goalSky, Math.min(1, delta * 1.8));
     scene.background = skyColor.current;
     if (scene.fog && scene.fog instanceof THREE.FogExp2) {
@@ -169,6 +211,35 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
     // 3. Position & Orient Couple along Decoded Curve
     DECODED_WORLD_CURVE.getPointAt(nextT, tmpPos);
     DECODED_WORLD_CURVE.getTangentAt(nextT, tmpTan);
+
+    // Proximity checks for interactive spots (Table, Dragon, Star Swing) and unopened Gift Boxes
+    const dTable = Math.hypot(tmpPos.x - tableCenter.x, tmpPos.z - tableCenter.z);
+    const dDragon = Math.hypot(tmpPos.x - dragonCenter.x, tmpPos.z - dragonCenter.z);
+    const dStar = Math.hypot(tmpPos.x - starSwingCenter.x, tmpPos.z - starSwingCenter.z);
+
+    let nextAction: NearbyAction = null;
+    if (activityMode === 'none') {
+      if (dTable < 4.7 || (nextT >= 0.52 && nextT <= 0.67)) nextAction = 'table';
+      else if (dDragon < 4.9 || (nextT >= 0.76 && nextT <= 0.84)) nextAction = 'dragon';
+      else if (dStar < 4.7 || (nextT > 0.84 && nextT <= 0.90)) nextAction = 'star-swing';
+    }
+
+    let closestBox: GiftBoxItem | null = null;
+    let bestBoxDist = 3.9;
+    for (const bx of BIRTHDAY_CONFIG.giftBoxes) {
+      if (openedBoxIds.includes(bx.id)) continue;
+      const dist = Math.hypot(tmpPos.x - bx.position[0], tmpPos.z - bx.position[2]);
+      if (dist < bestBoxDist) {
+        bestBoxDist = dist;
+        closestBox = bx;
+      }
+    }
+
+    const nextBoxId = closestBox ? closestBox.id : null;
+    if (lastNearbyRef.current.action !== nextAction || lastNearbyRef.current.boxId !== nextBoxId) {
+      lastNearbyRef.current = { action: nextAction, boxId: nextBoxId };
+      onProximityChange(nextAction, closestBox);
+    }
 
     if (coupleGroupRef.current) {
       coupleGroupRef.current.position.set(tmpPos.x, 0.1, tmpPos.z);
@@ -181,7 +252,10 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
 
     // 4. Third-Person Video-Game Follow Camera
     if (!exploreMode) {
-      if (isDragonRiding) {
+      if (isSittingAtTable) {
+        tmpCamPos.set(-7.6, 2.35, 9.15);
+        tmpLook.set(-7.6, 1.05, 4.6);
+      } else if (isDragonRiding) {
         tmpCamPos.set(9.2, 9.2, 8.2);
         tmpLook.set(-1.5, 7.8, -5.0);
       } else if (isSwinging) {
@@ -269,7 +343,28 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
       <WelcomeGate3D />
       <Castle3D onClick={() => onInfoToast(BIRTHDAY_CONFIG.landmarkMessages.castle)} />
       <GazeboAndWell3D onWellClick={() => onInfoToast(BIRTHDAY_CONFIG.landmarkMessages.wishingWell)} />
-      <PicnicArea3D />
+      <PicnicArea3D onClick={() => onSitAtTable()}>
+        {isSittingAtTable && (
+          <group>
+            <Character3D
+              config={BIRTHDAY_CONFIG.characters.birthdayGirl}
+              position={[-1.05, 0.34, 0]}
+              rotation={[0, Math.PI / 2, 0]}
+              pose="sit"
+              scale={0.76}
+              overrideHoodieColor={wearMatchingHoodies ? '#ff9ec7' : null}
+            />
+            <Character3D
+              config={BIRTHDAY_CONFIG.characters.giftGiver}
+              position={[1.05, 0.34, 0]}
+              rotation={[0, -Math.PI / 2, 0]}
+              pose="sit"
+              scale={0.8}
+              overrideHoodieColor={wearMatchingHoodies ? '#ff9ec7' : null}
+            />
+          </group>
+        )}
+      </PicnicArea3D>
       <Clothesline3D onClick={() => onInfoToast(BIRTHDAY_CONFIG.landmarkMessages.hoodies)} />
       <FloatingIslands3D />
       <MemoryCards3D />
@@ -302,7 +397,10 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
         />
       ))}
 
-      <CrescentMoonSwing3D onClick={() => onInfoToast(BIRTHDAY_CONFIG.landmarkMessages.swing)}>
+      <CrescentMoonSwing3D
+        swinging={isSwinging ? swingActive : true}
+        onClick={() => onMountStarSwing()}
+      >
         {isSwinging && (
           <group>
             <Character3D
@@ -327,7 +425,7 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
         <PinkDragon3D
           flying={isDragonRiding || isCelebration}
           scale={0.9}
-          onClick={() => onInfoToast(BIRTHDAY_CONFIG.landmarkMessages.dragon)}
+          onClick={() => onMountDragon()}
         >
           {isDragonRiding && (
             <group position={[0, 1.05, -0.05]}>
@@ -350,7 +448,7 @@ export const DreamyWorldScene: React.FC<DreamyWorldSceneProps> = ({
         </PinkDragon3D>
       </group>
 
-      {!isDragonRiding && !isSwinging && (
+      {!isSittingAtTable && !isDragonRiding && !isSwinging && (
         <group ref={coupleGroupRef} position={[0, 0.1, 14.5]}>
           <Character3D
             config={BIRTHDAY_CONFIG.characters.birthdayGirl}

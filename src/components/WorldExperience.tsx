@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { BIRTHDAY_CONFIG, GiftBoxItem } from '../config/birthdayConfig';
 import { soundEngine } from '../audio/soundEngine';
-import { DreamyWorldScene } from '../three/DreamyWorldScene';
+import { ActivityMode, DreamyWorldScene, NearbyAction } from '../three/DreamyWorldScene';
 import { MILESTONE_T } from '../three/pathData';
 import { WebGLFallback } from './WebGLFallback';
 
@@ -66,6 +66,11 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
   const [openedBoxIds, setOpenedBoxIds] = useState<string[]>([]);
   const [activeBox, setActiveBox] = useState<GiftBoxItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [activityMode, setActivityMode] = useState<ActivityMode>('none');
+  const [nearbyAction, setNearbyAction] = useState<NearbyAction>(null);
+  const [nearbyBox, setNearbyBox] = useState<GiftBoxItem | null>(null);
+  const [swingActive, setSwingActive] = useState(true);
+  const [dragonCountdown, setDragonCountdown] = useState(5);
 
   const showToast = useCallback((msg: string) => {
     soundEngine.playSparkle();
@@ -101,6 +106,7 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
 
   const handleTapStepForward = useCallback(() => {
     soundEngine.playClick();
+    setActivityMode('none');
     setExploreMode(false);
     setAutoPlay(false);
     const base = stepTargetRef.current !== null ? stepTargetRef.current : pathProgressRef.current;
@@ -109,6 +115,7 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
 
   const handleTapStepBackward = useCallback(() => {
     soundEngine.playClick();
+    setActivityMode('none');
     setExploreMode(false);
     setAutoPlay(false);
     const base = stepTargetRef.current !== null ? stepTargetRef.current : pathProgressRef.current;
@@ -117,6 +124,7 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
 
   const handleStartHold = useCallback((dir: 1 | -1) => {
     soundEngine.playClick();
+    setActivityMode('none');
     setExploreMode(false);
     setAutoPlay(false);
     stepTargetRef.current = null;
@@ -138,6 +146,7 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
 
   const handleToggleAutoPlay = () => {
     soundEngine.playClick();
+    setActivityMode('none');
     setExploreMode(false);
     stepTargetRef.current = null;
     holdDirectionRef.current = 0;
@@ -152,6 +161,7 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
 
   const handleJumpToMilestone = (idx: number) => {
     soundEngine.playClick();
+    setActivityMode('none');
     setExploreMode(false);
     setAutoPlay(false);
     stepTargetRef.current = MILESTONE_T[idx];
@@ -159,6 +169,7 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
 
   const handleSkipToFinale = () => {
     soundEngine.playSparkle();
+    setActivityMode('none');
     setExploreMode(false);
     setAutoPlay(false);
     stepTargetRef.current = null;
@@ -168,6 +179,7 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
 
   const handleCutCake = useCallback(() => {
     soundEngine.playCakeCutCelebration();
+    setActivityMode('none');
     setCakeCut(true);
     setExploreMode(false);
     setAutoPlay(false);
@@ -179,6 +191,7 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
 
   const handleReplayJourney = () => {
     soundEngine.playSparkle();
+    setActivityMode('none');
     setExploreMode(false);
     setCakeCut(false);
     stepTargetRef.current = null;
@@ -186,6 +199,91 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
     setProgress(0);
     setAutoPlay(true);
   };
+
+  const handleSitAtTable = useCallback(() => {
+    soundEngine.playSparkle();
+    setAutoPlay(false);
+    setExploreMode(false);
+    stepTargetRef.current = null;
+    holdDirectionRef.current = 0;
+    pathProgressRef.current = 0.60;
+    setProgress(0.60);
+    setActivityMode('table');
+    showToast('Sitting together at the Birthday Picnic Table! ☕🍰');
+  }, [showToast]);
+
+  const handleMountDragon = useCallback(() => {
+    soundEngine.playSparkle();
+    setAutoPlay(false);
+    setExploreMode(false);
+    stepTargetRef.current = null;
+    holdDirectionRef.current = 0;
+    pathProgressRef.current = 0.82;
+    setProgress(0.82);
+    setDragonCountdown(5);
+    setActivityMode('dragon');
+    showToast('Flying with Blossom the Dragon! 🐉 Switching to Star Swing next ✨');
+  }, [showToast]);
+
+  const handleSwitchDragonToStar = useCallback(() => {
+    soundEngine.playUnlockFanfare();
+    setAutoPlay(false);
+    setExploreMode(false);
+    stepTargetRef.current = null;
+    holdDirectionRef.current = 0;
+    pathProgressRef.current = 0.87;
+    setProgress(0.87);
+    setSwingActive(true);
+    setActivityMode('star-swing');
+    showToast('Swinging under the Golden Star! 🌙✨');
+  }, [showToast]);
+
+  const handleAutoEnterStarSwing = useCallback(() => {
+    soundEngine.playSparkle();
+    setAutoPlay(false);
+    setSwingActive(true);
+    setActivityMode('star-swing');
+    showToast('Welcome to the Star Swing! 🌙 Tap Swing or Exit anytime ♡');
+  }, [showToast]);
+
+  const handleExitActivity = useCallback(() => {
+    soundEngine.playClick();
+    setActivityMode((prev) => {
+      if (prev === 'star-swing') {
+        pathProgressRef.current = 0.892;
+        setProgress(0.892);
+        showToast('Stepped off the Star Swing! Walk forward for the Cake Surprise 🎂');
+      } else if (prev === 'dragon') {
+        pathProgressRef.current = 0.825;
+        setProgress(0.825);
+        showToast('Safely landed back on the path! ♡');
+      } else if (prev === 'table') {
+        showToast('Stood up from the picnic table! Keep exploring ♡');
+      }
+      return 'none';
+    });
+  }, [showToast]);
+
+  const handleProximityChange = useCallback(
+    (action: NearbyAction, box: GiftBoxItem | null) => {
+      setNearbyAction(action);
+      setNearbyBox(box);
+    },
+    []
+  );
+
+  // Automatic Dragon -> Star Swing countdown when riding the Dragon
+  useEffect(() => {
+    if (activityMode !== 'dragon') return;
+    if (dragonCountdown <= 0) {
+      handleSwitchDragonToStar();
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setDragonCountdown((c) => c - 1);
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [activityMode, dragonCountdown, handleSwitchDragonToStar]);
 
   const handleToggleExplore = () => {
     soundEngine.playClick();
@@ -295,8 +393,15 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
               autoPlay={autoPlay}
               exploreMode={exploreMode}
               cakeCut={cakeCut}
+              activityMode={activityMode}
+              swingActive={swingActive}
               openedBoxIds={openedBoxIds}
               onProgressSync={handleProgressSync}
+              onProximityChange={handleProximityChange}
+              onAutoEnterStarSwing={handleAutoEnterStarSwing}
+              onSitAtTable={handleSitAtTable}
+              onMountDragon={handleMountDragon}
+              onMountStarSwing={handleSwitchDragonToStar}
               onReachFinale={handleReachFinale}
               onCutCake={handleCutCake}
               onBoxClick={handleBoxClick}
@@ -698,6 +803,201 @@ export const WorldExperience: React.FC<WorldExperienceProps> = ({ webglAvailable
           gap: '8px',
         }}
       >
+        {/* Interactive Spot & Gift Box Action Pills (Sit / Ride / Swing / Exit / Open Box) */}
+        {(activityMode !== 'none' || nearbyAction || nearbyBox) && !isFinale && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              flexWrap: 'wrap',
+              maxWidth: '94vw',
+            }}
+          >
+            {activityMode === 'none' && nearbyAction === 'table' && (
+              <button
+                onClick={handleSitAtTable}
+                className="font-display"
+                style={{
+                  padding: '9px 18px',
+                  borderRadius: '999px',
+                  border: '2px solid #ffd670',
+                  background: 'linear-gradient(135deg, #ff5d9e, #ff9ec7)',
+                  color: '#ffffff',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: '0 6px 20px rgba(255, 93, 158, 0.45)',
+                }}
+              >
+                🪑 Sit at Table ♡
+              </button>
+            )}
+
+            {activityMode === 'table' && (
+              <button
+                onClick={handleExitActivity}
+                className="font-display"
+                style={{
+                  padding: '9px 20px',
+                  borderRadius: '999px',
+                  border: '2px solid #ffffff',
+                  background: 'linear-gradient(135deg, #7c2b59, #c2305f)',
+                  color: '#ffffff',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: '0 6px 20px rgba(124, 43, 89, 0.5)',
+                }}
+              >
+                🚪 Exit Table (Stand Up)
+              </button>
+            )}
+
+            {activityMode === 'none' && nearbyAction === 'dragon' && (
+              <button
+                onClick={handleMountDragon}
+                className="font-display"
+                style={{
+                  padding: '9px 18px',
+                  borderRadius: '999px',
+                  border: '2px solid #ffd670',
+                  background: 'linear-gradient(135deg, #ff5d9e, #9d7be8)',
+                  color: '#ffffff',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: '0 6px 20px rgba(157, 123, 232, 0.48)',
+                }}
+              >
+                🐉 Sit on Dragon ✨
+              </button>
+            )}
+
+            {activityMode === 'dragon' && (
+              <>
+                <button
+                  onClick={handleSwitchDragonToStar}
+                  className="font-display"
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: '999px',
+                    border: '2px solid #ffd670',
+                    background: 'linear-gradient(135deg, #9d7be8, #ff5d9e)',
+                    color: '#ffffff',
+                    fontSize: '13.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    boxShadow: '0 6px 20px rgba(255, 214, 112, 0.45)',
+                  }}
+                >
+                  🌟 Switch to Star Swing ({dragonCountdown}s) →
+                </button>
+                <button
+                  onClick={handleExitActivity}
+                  className="font-display"
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: '999px',
+                    border: '1.5px solid #ffffff',
+                    background: 'rgba(60, 18, 52, 0.85)',
+                    color: '#ffe3f1',
+                    fontSize: '13.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  🚪 Exit Dragon
+                </button>
+              </>
+            )}
+
+            {activityMode === 'none' && nearbyAction === 'star-swing' && (
+              <button
+                onClick={handleSwitchDragonToStar}
+                className="font-display"
+                style={{
+                  padding: '9px 18px',
+                  borderRadius: '999px',
+                  border: '2px solid #ffd670',
+                  background: 'linear-gradient(135deg, #7a5af5, #ff5d9e)',
+                  color: '#ffffff',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: '0 6px 20px rgba(255, 214, 112, 0.45)',
+                }}
+              >
+                🌙 Sit on Star Swing ✨
+              </button>
+            )}
+
+            {activityMode === 'star-swing' && (
+              <>
+                <button
+                  onClick={() => {
+                    soundEngine.playSparkle();
+                    setSwingActive((s) => !s);
+                  }}
+                  className="font-display"
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: '999px',
+                    border: '2px solid #ffd670',
+                    background: swingActive
+                      ? 'linear-gradient(135deg, #ff5d9e, #ffb703)'
+                      : 'linear-gradient(135deg, #7a5af5, #9d7be8)',
+                    color: '#ffffff',
+                    fontSize: '13.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    boxShadow: '0 6px 20px rgba(255, 183, 3, 0.45)',
+                  }}
+                >
+                  {swingActive ? '🌙 Swing: ON ✨ (Tap to Pause)' : '🌙 Start Swing ✨'}
+                </button>
+                <button
+                  onClick={handleExitActivity}
+                  className="font-display"
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: '999px',
+                    border: '1.5px solid #ffffff',
+                    background: 'rgba(60, 18, 52, 0.85)',
+                    color: '#ffe3f1',
+                    fontSize: '13.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  🚪 Exit (Get Down)
+                </button>
+              </>
+            )}
+
+            {nearbyBox && activityMode === 'none' && (
+              <button
+                onClick={() => handleBoxClick(nearbyBox)}
+                className="font-display"
+                style={{
+                  padding: '9px 18px',
+                  borderRadius: '999px',
+                  border: '2px solid #fff0c2',
+                  background: 'linear-gradient(135deg, #ffb703, #ff5d9e)',
+                  color: '#ffffff',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: '0 6px 20px rgba(255, 183, 3, 0.48)',
+                }}
+              >
+                🎁 Open {nearbyBox.title.split('—')[0].trim()}
+              </button>
+            )}
+          </div>
+        )}
+
         {!exploreMode && !isFinale && (
           <div
             className="hud-pill"

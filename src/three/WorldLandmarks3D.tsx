@@ -406,9 +406,20 @@ export const GazeboAndWell3D: React.FC<{ onWellClick?: () => void }> = ({ onWell
 /* ==========================================================================
    COZY PICNIC & CAFE AREA UNDER PASTEL TREE
    ========================================================================== */
-export const PicnicArea3D: React.FC = () => {
+export const PicnicArea3D: React.FC<{
+  onClick?: () => void;
+  children?: React.ReactNode;
+}> = ({ onClick, children }) => {
   return (
-    <group position={[-7.6, 0.1, 4.6]}>
+    <group
+      position={[-7.6, 0.1, 4.6]}
+      onClick={(e) => {
+        if (onClick) {
+          e.stopPropagation();
+          onClick();
+        }
+      }}
+    >
       {/* Pastel Checkered Picnic Mat */}
       <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0.2]} receiveShadow>
         <planeGeometry args={[3.8, 3.2]} />
@@ -450,6 +461,7 @@ export const PicnicArea3D: React.FC = () => {
         <cylinderGeometry args={[0.28, 0.28, 0.45, 12]} />
         <meshStandardMaterial color="#c89eff" />
       </mesh>
+      {children}
     </group>
   );
 };
@@ -521,14 +533,23 @@ export const Clothesline3D: React.FC<{ onClick?: () => void }> = ({ onClick }) =
    CRESCENT-MOON SWING (VIDEOS 2 & 3)
    ========================================================================== */
 export const CrescentMoonSwing3D: React.FC<{
+  swinging?: boolean;
   onClick?: () => void;
   children?: React.ReactNode;
-}> = ({ onClick, children }) => {
+}> = ({ swinging = true, onClick, children }) => {
   const swingRef = useRef<THREE.Group>(null);
+  const swingPhaseRef = useRef(0);
 
-  useFrame(({ clock }) => {
+  useFrame((_, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
     if (swingRef.current) {
-      swingRef.current.rotation.x = Math.sin(clock.getElapsedTime() * 1.45) * 0.18;
+      if (swinging) {
+        swingPhaseRef.current += delta * 1.65;
+        const target = Math.sin(swingPhaseRef.current) * 0.25;
+        swingRef.current.rotation.x = THREE.MathUtils.lerp(swingRef.current.rotation.x, target, 0.22);
+      } else {
+        swingRef.current.rotation.x = THREE.MathUtils.lerp(swingRef.current.rotation.x, 0, 0.08);
+      }
     }
   });
 
